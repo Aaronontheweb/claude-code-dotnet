@@ -15,6 +15,8 @@ using System.Diagnostics.CodeAnalysis;
 | `[DynamicallyAccessedMembers]` | Declares which members of a `Type`/`string` must be preserved for reflection. |
 | `[UnconditionalSuppressMessage]` | IL-persisted suppression of a specific warning, with a mandatory justification. |
 | `[DynamicDependency]` | Keeps named members reachable; does **not** silence warnings on its own. |
+| `[FeatureSwitchDefinition]` | Binds a static `bool` property to a runtime feature switch so the linker can substitute its value (.NET 9+). |
+| `[FeatureGuard]` | Declares that a static `bool` property guards code annotated with a `Requires*` attribute, so calls inside the guard do not warn and are removed when it is `false` (.NET 9+). |
 
 ---
 
@@ -53,7 +55,7 @@ public Type CreateProxy(Type interfaceType) => /* Reflection.Emit ... */;
 Valid on `method`, `constructor`, and (since .NET 7) `class`.
 
 **Rules:**
-- Use for `Reflection.Emit`, `Type.MakeGenericType(...)` with a runtime-constructed argument, `dynamic` dispatch, and `Expression.Compile()` (which may fall back to interpretation but is not guaranteed).
+- Use for `Reflection.Emit`, `Type.MakeGenericType(...)` with a runtime-constructed argument, and `dynamic` dispatch. `LambdaExpression.Compile()` is not annotated: under Native AOT it falls back to the expression interpreter, which works but runs slower.
 - Trimming tolerates some of these (for example, `Reflection.Emit` is trimmed but still runs); AOT does not. A trimmable-but-not-AOT library is fine — just do not set `IsAotCompatible`.
 - `[RequiresDynamicCode]` means the feature *cannot be guaranteed* under AOT — not that every listed operation always fails. Runtime generic construction can succeed when the instantiation is statically available, and reflection over preserved members still works.
 - As with `[RequiresUnreferencedCode]`, avoid putting it on `virtual`/interface members unless you intend every implementation to inherit the requirement.
@@ -205,6 +207,43 @@ public void RegisterByName() { /* finds "Start" by string */ }
 
 ---
 
+## `[FeatureSwitchDefinition]` and `[FeatureGuard]`
+
+**Intent:** Turn a library feature switch into a guard the analyzer and the linker understand. Together they let a library call `[RequiresUnreferencedCode]` members without suppressions, and let the linker remove those members from apps that publish with the switch off.
+
+```csharp
+[FeatureSwitchDefinition("MyLibrary.IsReflectionEnabled")]
+[FeatureGuard(typeof(RequiresUnreferencedCodeAttribute))]
+#pragma warning disable IL4000 // The build targets turn the switch off for trimmed publishing.
+internal static bool IsReflectionEnabled =>
+    !AppContext.TryGetSwitch("MyLibrary.IsReflectionEnabled", out var enabled) || enabled;
+#pragma warning restore IL4000
+```
+
+Constructors: `FeatureSwitchDefinition(string switchName)`, `FeatureGuard(Type featureType)`. `featureType` is the .NET attribute type that marks the guarded code: `typeof(RequiresUnreferencedCodeAttribute)`, `typeof(RequiresDynamicCodeAttribute)`, or `typeof(RequiresAssemblyFilesAttribute)`. `[FeatureGuard]` allows multiple instances, so one property can guard several features:
+
+```csharp
+[FeatureSwitchDefinition("MyLibrary.IsSerializationSupported")]
+[FeatureGuard(typeof(RequiresUnreferencedCodeAttribute))]
+[FeatureGuard(typeof(RequiresDynamicCodeAttribute))]
+[UnconditionalSuppressMessage("Trimming", "IL4000",
+    Justification = "The build targets turn the switch off for trimmed and Native AOT publishing.")]
+internal static bool IsSerializationSupported =>
+    !AppContext.TryGetSwitch("MyLibrary.IsSerializationSupported", out var supported) || supported;
+```
+
+Both attributes ship in .NET 9. For older target frameworks, declare internal copies in `System.Diagnostics.CodeAnalysis` under `#if !NET9_0_OR_GREATER` or use a polyfill package, and verify with trimmed and AOT publishes; see [feature-switch-guards-reference.md](feature-switch-guards-reference.md#older-target-frameworks).
+
+**Rules:**
+- Both apply to a static, read-only `bool` property. A guard is "available when `true`": name it positively.
+- With `[FeatureSwitchDefinition]`, the tools treat the feature as off only when the switch is set to `false` (for example, `<RuntimeHostConfigurationOption Include="..." Value="false" Trim="true" />`). Unset means the code stays.
+- The analyzer reports `IL4000` when it cannot prove the body returns `false` while the feature is unavailable, as with an `AppContext.TryGetSwitch` body like the one above. Silence `IL4000` on the property when build targets own the switch value, with `#pragma` (dotnet/runtime, `DefaultValueAttribute.IsSupported`) or `[UnconditionalSuppressMessage]` (Newtonsoft.Json, `JToken.SerializationIsSupported`).
+- Guard `RequiresDynamicCodeAttribute` only if the switch is `false` whenever dynamic code is unavailable. If an opt-in can set it `true` under Native AOT, check `RuntimeFeature.IsDynamicCodeSupported` as well.
+- Write guards the linker recognizes: an `if` containing the call, or a negated check followed by `throw`/`return`. See [feature-switch-guards-reference.md](feature-switch-guards-reference.md#guard-shapes-the-linker-removes) for the shapes the analyzer accepts but the linker does not remove, such as `&&` with another condition.
+- Do not put `[FeatureGuard]` on a property computed from instance or per-endpoint state; it must reflect a publish-time decision.
+
+---
+
 ## Warning Code Table
 
 ### IL2xxx — trimming (reachability / DAM dataflow)
@@ -223,6 +262,8 @@ public void RegisterByName() { /* finds "Start" by string */ }
 | `IL2088` | An unannotated generic parameter (`typeof(TSource)`) is returned from a method whose return requires DAM. |
 | `IL2091` | A generic type argument does not satisfy the DAM requirement of a generic parameter (constraint mismatch). |
 | `IL2104` | Collapsed summary: "Assembly produced trim warnings." Set `TrimmerSingleWarn=false` to expand. |
+| `IL2110` | A field annotated with `[DynamicallyAccessedMembers]` is accessed through reflection, including an `[UnsafeAccessor]`. Can surface only at publish. |
+| `IL2111` | A method with `[DynamicallyAccessedMembers]` requirements on its parameters or return value is accessed through reflection. |
 | `IL2112` / `IL2113` | A member preserved by DAM itself has `[RequiresUnreferencedCode]`. |
 | `IL2125` | A referenced assembly lacks `IsTrimmable` metadata (requires `VerifyReferenceTrimCompatibility=true`). |
 
@@ -239,6 +280,12 @@ The `IL2067`–`IL2091` band is *source → target* dataflow: a value without DA
 
 AOT analysis runs *on top of* trim analysis (AOT implies trimming), so an AOT publish reports both families.
 
+### IL4xxx — feature checks
+
+| Code | Meaning |
+| --- | --- |
+| `IL4000` | The body of a `[FeatureGuard]` property does not provably match the guarded feature. Expected for `AppContext` switch bodies; disable it on the property when build targets own the value. |
+
 ---
 
 ## Summary
@@ -248,4 +295,5 @@ AOT analysis runs *on top of* trim analysis (AOT implies trimming), so an AOT pu
 - `[DynamicallyAccessedMembers]` → preserve the narrowest member set; flow it backward through generic parameters, parameters, fields, and returns.
 - `[UnconditionalSuppressMessage]` → IL-persisted suppression with a mandatory, invariant-stating justification; the only working suppression for trim/AOT warnings.
 - `[DynamicDependency]` → keep a named member reachable (does not silence warnings).
+- `[FeatureSwitchDefinition]` + `[FeatureGuard]` → a library feature switch that guards `[RequiresUnreferencedCode]` code and lets the linker remove it.
 - Never use `#pragma warning disable` or `[SuppressMessage]` for `IL2xxx`/`IL3xxx` — they are not persisted in IL.
