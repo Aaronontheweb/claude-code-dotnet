@@ -376,6 +376,39 @@ public sealed class OrderProcessingMetrics : IDisposable
 - Define units (s, ms, {item}, {connection}); avoid technical suffixes (`_counter`, `_histogram`)
 - Start with pre-1.0.0 version until adoption proven
 
+### Meter Tags (Instrumentation Scope Attributes)
+
+`MeterOptions.Tags` (.NET 8+) attaches attributes to the `Meter` itself. The OTel SDK exports them as [instrumentation scope attributes](https://opentelemetry.io/docs/specs/otel/common/instrumentation-scope/) and uses them in metric stream identity.
+
+**Prefer the Resource for identity.** "Which service, host, cloud, or deployment produced this?" is a Resource question. The application configures the [Resource](sdk-resources-and-logs-reference.md#resources) once, and every signal carries it. Scope attributes are only on metrics from that meter, not on its traces or logs. Many backends also drop or flatten scope attributes on ingest.
+
+Use meter tags only when the Resource cannot express the identity:
+
+- **The library does not own the Resource.** Example: the Azure Functions host puts `cloud.*`, `service.name`, and `service.instance.id` on its host meter, because the user's code configures the OTel SDK and its Resource.
+- **Several instances of one component run in one process.** Example: `Microsoft.Extensions.Caching.Memory` creates one meter per named cache with `dotnet.cache.name`. A process-wide Resource cannot tell the instances apart.
+
+```csharp
+// ✅ One meter per component instance, created through IMeterFactory
+var meter = meterFactory.Create(new MeterOptions("MyLib.Cache")
+{
+    Version = "1.0.0",
+    Tags = [new("mylib.cache.name", options.Name)] // identifies this instance only
+});
+
+// ❌ Resource data on a meter: the application already sets it on the Resource
+var meter = new Meter(new MeterOptions("MyLib.Cache")
+{
+    Tags = [new("host.name", Environment.MachineName), new("service.name", "orders")]
+});
+```
+
+**Rules**:
+- Resource first. Use meter tags only when the Resource cannot express the identity, as in the cases above.
+- Do not copy Resource attributes (`service.*`, `host.*`, `process.*`, `cloud.*`) to meter tags unless your library cannot affect the Resource. If you must do this, document it.
+- Meter tags are constant for the meter's lifetime. Put per-measurement values on measurement tags (see [Metric Dimensions](#metric-dimensions)), not on the meter.
+- Meter tags are part of stream identity. Two meters with the same name and different tags produce separate streams, so keep the set of tag values small and bounded.
+- Create tagged meters through `IMeterFactory` so DI owns and disposes them.
+
 ### Instrument Type Overview
 
 .NET provides 7 metric instrument types. Choose the right one for your measurement:

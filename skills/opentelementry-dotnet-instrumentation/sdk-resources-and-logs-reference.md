@@ -258,6 +258,10 @@ export OTEL_RESOURCE_ATTRIBUTES="service.name=myapp,service.version=1.0.0,deploy
 
 See the [full resource semantic conventions](https://opentelemetry.io/docs/specs/semconv/resource/).
 
+### Resource vs. Meter Tags (Scope Attributes)
+
+Put identity on the Resource, not on `MeterOptions.Tags`. Use meter tags only when the Resource cannot express the identity. Examples: a host that does not own the application's Resource, such as Azure Functions, or several instances of one component in one process, such as named `MemoryCache` instances. See [Meter Tags](SKILL.md#meter-tags-instrumentation-scope-attributes) in SKILL.md.
+
 ---
 
 ## Exporters
