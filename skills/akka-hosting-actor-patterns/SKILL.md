@@ -126,7 +126,8 @@ public sealed class OrderMessageExtractor : HashCodeMessageExtractor
     }
 }
 
-// Define an interface for messages that target a specific entity
+// Define an interface for messages that target a specific entity.
+// On C# 15+, a closed command base that carries the ID is better: see the note below.
 public interface IWithOrderId
 {
     OrderId OrderId { get; }
@@ -139,6 +140,8 @@ public readonly record struct OrderId(Guid Value)
     public override string ToString() => Value.ToString();
 }
 ```
+
+On C# 15+, declare `public closed record OrderCommand(OrderId OrderId);` and match `OrderCommand command => command.OrderId.Value.ToString()`. Every command then has an ID, and the entity actor can handle them in one compiler-checked switch. Keep the `_ => null` arm: the extractor's input is `object`. See [message protocol design](../akka-best-practices/message-protocol-design.md).
 
 ## Akka.Hosting Extension Methods
 

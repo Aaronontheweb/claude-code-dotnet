@@ -11,7 +11,7 @@
       "name": "dotnet-skills",
       "source": "./",
       "version": "1.7.1",
-      "description": "Complete .NET development toolkit with 40 skills and 6 specialized agents covering Akka.NET, Aspire, testing, and modern C# patterns"
+      "description": "Complete .NET development toolkit with 41 skills and 6 specialized agents covering Akka.NET, Aspire, testing, and modern C# patterns"
     }
   ]
 }

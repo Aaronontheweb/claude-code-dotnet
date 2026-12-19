@@ -107,14 +107,28 @@ public record PaymentMethod
 }
 ```
 
+**On C# 15+, prefer a closed hierarchy for variants.** Each case then carries only its own data, and the compiler checks that every switch is complete:
+
+```csharp
+public closed record PaymentMethod;
+public sealed record CreditCard(string Last4) : PaymentMethod;
+public sealed record BankTransfer(string AccountNumber) : PaymentMethod;
+public sealed record Cash : PaymentMethod;
+```
+
+See [csharp-unions-closed-hierarchies](../csharp-unions-closed-hierarchies/SKILL.md).
+
 **When inheritance is acceptable:**
 - Framework requirements (e.g., `ControllerBase` in ASP.NET Core)
 - Library integration (e.g., custom exceptions inheriting from `Exception`)
+- `closed` hierarchies of data records that model a fixed set of alternatives (C# 15+)
 - **These should be rare cases in your application code**
 
 ## Result Type Pattern
 
 For expected errors, use a **domain-specific result type** instead of exceptions. Don't build a generic `Result<T>` — each operation knows what success and failure look like, so let the result type reflect that. Use sealed records with factory methods and enum error codes.
+
+**On C# 15+, use a union instead**, such as `public readonly union CreateOrderResult(OrderCreated, InvalidOrder, OutOfStock);`. Callers can't read the order from a failed result, and the HTTP mapping below needs no `_` arm. See [csharp-unions-closed-hierarchies](../csharp-unions-closed-hierarchies/SKILL.md). The record form below is for earlier language versions.
 
 ```csharp
 // Enum for error classification - type-safe and switchable

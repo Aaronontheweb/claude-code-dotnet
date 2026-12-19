@@ -1,6 +1,6 @@
 ---
 name: akka-net-best-practices
-description: Critical Akka.NET best practices including EventStream vs DistributedPubSub, supervision strategies, error handling, Props vs DependencyResolver, work distribution patterns, and cluster/local mode abstractions for testability.
+description: Critical Akka.NET best practices including message protocol design with C# 15 closed hierarchies and unions, EventStream vs DistributedPubSub, supervision strategies, error handling, Props vs DependencyResolver, work distribution patterns, and cluster/local mode abstractions for testability.
 user-invocable: false
 ---
 
@@ -10,6 +10,7 @@ user-invocable: false
 
 Use this skill when:
 - Designing actor communication patterns
+- Designing commands, replies, events, and state for an actor
 - Deciding between EventStream and DistributedPubSub
 - Implementing error handling in actors
 - Understanding supervision strategies
@@ -20,6 +21,7 @@ Use this skill when:
 
 ## Reference Files
 
+- [message-protocol-design.md](message-protocol-design.md): Commands, replies, events, and state with C# 15 closed hierarchies and unions
 - [work-distribution-patterns.md](work-distribution-patterns.md): Database queues, Akka.Streams throttling, outbox pattern
 - [cluster-local-abstractions.md](cluster-local-abstractions.md): GenericChildPerEntityParent, IPubSubMediator, execution mode wiring
 - [async-cancellation-patterns.md](async-cancellation-patterns.md): Actor-scoped CancellationToken, linked CTS, timeout handling
@@ -269,6 +271,8 @@ See [work-distribution-patterns.md](work-distribution-patterns.md) for full code
 | Always using DependencyResolver | Adds unnecessary complexity | Use plain Props when possible |
 | Processing all background jobs at once | Thundering herd, resource exhaustion | Use database queue + rate limiting |
 | Throwing exceptions for expected failures | Triggers unnecessary restarts | Return result types, use messaging |
+| One `Receive<T>` per message with no shared base | A forgotten message is only found at runtime | Closed command hierarchy and one exhaustive switch |
+| Sending a C# union to an actor | `Receive<TCase>` doesn't match the wrapper, and the default serializer empties it | Closed hierarchy for messages, unions for internal state |
 
 ---
 
@@ -381,3 +385,17 @@ When actors launch async operations via `PipeTo`, those operations can outlive t
 - **Graceful handling** - Distinguish timeout vs shutdown in catch blocks
 
 See [async-cancellation-patterns.md](async-cancellation-patterns.md) for complete implementation code.
+
+---
+
+## 11. Message Protocol Design
+
+On C# 15 and .NET 11, let the compiler check that every message is handled:
+
+- **Commands, replies, and events** - One closed record hierarchy each. They keep their identity through `Tell(object)`
+- **Actor state and decision results** - Unions, because they never leave the actor
+- **Handlers** - One exhaustive `switch` expression per behavior, with no `_` arm
+- **`Ask`** - Ask for the closed reply base, so the caller must handle rejection
+- **Never send or persist a union with the default JSON serializer** - It reads back empty, without an error
+
+See [message-protocol-design.md](message-protocol-design.md) for complete examples.

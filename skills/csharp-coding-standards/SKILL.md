@@ -23,6 +23,8 @@ Use this skill when:
 - [composition-and-error-handling.md](composition-and-error-handling.md): Composition over inheritance, Result type, testing patterns
 - [anti-patterns-and-reflection.md](anti-patterns-and-reflection.md): Reflection avoidance and common anti-patterns
 
+**Related skill:** [csharp-unions-closed-hierarchies](../csharp-unions-closed-hierarchies/SKILL.md): C# 15 unions, closed hierarchies, and compiler-checked exhaustive switches
+
 ## Core Principles
 
 1. **Immutability by Default** - Use `record` types and `init`-only properties
@@ -115,6 +117,8 @@ public decimal CalculateDiscount(Order order) => order switch
 
 See [value-objects-and-patterns.md](value-objects-and-patterns.md) for full pattern matching examples.
 
+Use a `_` arm only for open sets such as numbers and strings. For a fixed set of alternatives on C# 15+, use a `union` or `closed` hierarchy with no `_` arm, so that the compiler reports missing cases. See [csharp-unions-closed-hierarchies](../csharp-unions-closed-hierarchies/SKILL.md).
+
 ---
 
 ### Nullable Reference Types (C# 8+)
@@ -156,7 +160,7 @@ public void ProcessOrder(Order? order)
 
 ## Composition Over Inheritance
 
-**Avoid abstract base classes.** Use interfaces + composition. Use static helpers for shared logic. Use records with factory methods for variants.
+**Avoid abstract base classes.** Use interfaces + composition. Use static helpers for shared logic. Use records with factory methods for variants, or on C# 15+, a `union` or `closed record` hierarchy. A closed hierarchy of data records isn't the kind of inheritance this rule is about.
 
 See [composition-and-error-handling.md](composition-and-error-handling.md) for full examples.
 
@@ -211,7 +215,7 @@ See [performance-and-api-design.md](performance-and-api-design.md) for complete 
 
 ## Error Handling: Result Type
 
-For expected errors, use a domain-specific result type instead of exceptions, not a generic `Result<T>`. Use exceptions only for unexpected/system errors.
+For expected errors, use a domain-specific result type instead of exceptions, not a generic `Result<T>`. Use exceptions only for unexpected/system errors. On C# 15+, declare the result as a [union](../csharp-unions-closed-hierarchies/SKILL.md) of its outcomes.
 
 See [composition-and-error-handling.md](composition-and-error-handling.md) for the full Result type implementation and usage examples.
 

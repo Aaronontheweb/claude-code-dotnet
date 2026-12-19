@@ -111,7 +111,13 @@ public void Send(Message msg, Priority priority = Priority.Normal);  // Breaks b
 
 // ADD required parameters without defaults
 public void Process(Order order, ILogger logger);  // Breaks callers!
+
+// ADD a case to a public union or closed hierarchy (C# 15+)
+public readonly union StartResult(Started, AlreadyRunning, Parked);  // Parked is new
+// Recompiled callers get CS8509. Callers that aren't recompiled get SwitchExpressionException.
 ```
+
+See [csharp-unions-closed-hierarchies](../csharp-unions-closed-hierarchies/serialization-and-evolution.md#adding-a-case-to-a-published-api) for when to publish a closed set.
 
 ### Deprecation Pattern
 

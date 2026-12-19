@@ -299,7 +299,7 @@ await _db.ExecuteAsync(sql, new { UserId = userId.Value });
 
 ## Pattern Matching (C# 8-12)
 
-Leverage modern pattern matching for cleaner, more expressive code.
+Leverage modern pattern matching for cleaner, more expressive code. The `_` arms below suit open sets. For a fixed set of alternatives on C# 15+, see [csharp-unions-closed-hierarchies](../csharp-unions-closed-hierarchies/SKILL.md).
 
 ```csharp
 // Switch expressions with value objects
