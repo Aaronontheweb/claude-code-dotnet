@@ -264,27 +264,21 @@ Never delete an event type that may be in a journal. Mark it `[Obsolete]` and ke
 
 ## Crossing the Network
 
-**Don't send or persist a C# union with Akka.NET's default JSON serializer.** It loses the data without an error. The JSON contains the case, but the value read back is an empty union (observed on Akka.NET 1.5.76). This also affects union-typed *properties* of messages, events, and snapshots. Closed records round-trip correctly.
+Messages that cross nodes, persisted events, and snapshots all go through a serializer. Not every serializer supports unions or closed hierarchies, and a failure isn't always an exception.
 
-The failure doesn't show up in tests that pass messages by reference. Turn serialization on in tests:
+**Test that every message, event, and snapshot round-trips through your configured serializer.** Include types that have a union as a property, and check that the union's `Value` isn't null afterwards. See [Reuse Extension Methods](../akka-testing-patterns/examples.md#correct-pattern-reuse-extension-methods) for an example test.
+
+Tests that pass messages by reference don't show these problems. Turn message serialization on in tests:
 
 ```hocon
 akka.actor.serialize-messages = on
 ```
 
-`serialize-messages` doesn't cover what persistent actors store. Test events and snapshots by round-tripping them through the configured serializer, and check that a union's `Value` isn't null afterwards.
+This setting doesn't cover what persistent actors store, so test events and snapshots separately.
 
-For remoting, clustering, or persistence, prefer a serializer with an explicit schema. See [serialization](../serialization/SKILL.md).
+**Deploy readers of a new message before anything sends it.** Exhaustive switches don't protect you from a newer node during a rolling deployment. A message type that an old node doesn't know fails in deserialization, before any switch runs.
 
-`Akka.Serialization.V2`, the source-generated serializer in Akka.NET 1.6 (in beta as of December 2026), supports both features:
-
-- Each case needs `[AkkaSerializable(Manifest = "...")]`. Omitting it on a case of a hierarchy used as a field is a build error.
-- Unions work as message fields. To send or persist a union itself, give the union its own manifest too.
-- Changing a top-level message between a union and a closed hierarchy changes its manifest, which requires a migration.
-
-See [Source-Generated MessagePack Serialization](https://github.com/akkadotnet/akka.net/blob/dev/docs/articles/serialization/source-generated-serialization.md#unions).
-
-During a rolling deployment, exhaustive switches don't protect you from a newer node. A message type that an old node doesn't know fails in deserialization, before any switch runs. Deploy readers of a new message everywhere before any node sends it.
+See [serialization](../serialization/SKILL.md) for choosing a format.
 
 ## Before C# 15
 

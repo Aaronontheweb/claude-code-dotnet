@@ -272,7 +272,7 @@ See [work-distribution-patterns.md](work-distribution-patterns.md) for full code
 | Processing all background jobs at once | Thundering herd, resource exhaustion | Use database queue + rate limiting |
 | Throwing exceptions for expected failures | Triggers unnecessary restarts | Return result types, use messaging |
 | One `Receive<T>` per message with no shared base | A forgotten message is only found at runtime | Closed command hierarchy and one exhaustive switch |
-| Sending a C# union to an actor | `Receive<TCase>` doesn't match the wrapper, and the default serializer empties it | Closed hierarchy for messages, unions for internal state |
+| Sending a C# union to an actor | `Receive<TCase>` doesn't match the wrapper | Closed hierarchy for messages, unions for internal state |
 
 ---
 
@@ -396,6 +396,6 @@ On C# 15 and .NET 11, let the compiler check that every message is handled:
 - **Actor state and decision results** - Unions, because they never leave the actor
 - **Handlers** - One exhaustive `switch` expression per behavior, with no `_` arm
 - **`Ask`** - Ask for the closed reply base, so the caller must handle rejection
-- **Never send or persist a union with the default JSON serializer** - It reads back empty, without an error
+- **Serialization** - Test that every message, event, and snapshot round-trips through your configured serializer
 
 See [message-protocol-design.md](message-protocol-design.md) for complete examples.

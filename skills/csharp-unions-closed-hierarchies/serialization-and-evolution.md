@@ -85,7 +85,7 @@ See [Serialize union types with System.Text.Json](https://learn.microsoft.com/en
 
 Check that a serializer supports unions before persisting one. A serializer that dispatches on `GetType()` sees the union struct, not its case. One that returns the bare case on read breaks code expecting the union. Test the round trip through the real serializer, not only an in-memory journal.
 
-**The failure can be silent.** Newtonsoft.Json, as configured by default in Akka.NET 1.5, writes the case but reads back an empty union, with no exception. Assert that `Value` isn't null after the round trip.
+**The failure can be silent.** A serializer can write the case but read back an empty union, with no exception. Assert that `Value` isn't null after the round trip.
 
 For journals, queues, and any other long-lived format:
 
