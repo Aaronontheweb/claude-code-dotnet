@@ -1,5 +1,34 @@
 # Release Notes
 
+## v1.8.0 (2026-12-23)
+
+### New Skills
+
+- **csharp-unions-closed-hierarchies** - A new skill for C# 15 unions and closed hierarchies: how to choose between a union, a closed hierarchy, and an enum, how to keep switches compiler-checked, the pitfalls of the union wrapper struct, and serialization and versioning. Sibling reference file covers serialization and evolution. ([#105](https://github.com/Aaronontheweb/dotnet-skills/pull/105))
+- **csharp-unsafe-code** - A new skill for unsafe code and migration to the .NET 11 memory-safety model: unsafe contexts, `unsafe(expression)`, the `safe` modifier, unsafe fields, `<safety>` documentation, the diagnostics table, and `UnsafeAccessor`. Sibling reference files cover unsafe contexts and migration, and unsafe memory-safety patterns. ([#81](https://github.com/Aaronontheweb/dotnet-skills/pull/81))
+
+### Improvements
+
+- **akka-best-practices** - Added `message-protocol-design.md`: closed hierarchies for commands, replies, and events, and unions for actor state and decisions. ([#105](https://github.com/Aaronontheweb/dotnet-skills/pull/105))
+- **aot-trimming** - Added `feature-switch-guards-reference.md` covering a positive switch with `FeatureSwitchDefinition` and `FeatureGuard(RequiresUnreferencedCode)` that package build targets turn off for trimmed and AOT executables, IL4000 handling, the guard shapes ILLink removes, older target frameworks, and verifying removal in published output. Corrected `LambdaExpression.Compile` (not annotated `RequiresDynamicCode`) and added IL2110/IL2111 and IL4000. ([#104](https://github.com/Aaronontheweb/dotnet-skills/pull/104))
+- **opentelemetry-dotnet-instrumentation** - Added rules for tags (write-only output, tag only what characterizes the operation), span events (memory, export limits, sampling), ID format, and hot paths. ([#102](https://github.com/Aaronontheweb/dotnet-skills/pull/102))
+- **opentelemetry-dotnet-instrumentation** - Prefer Resource identity over meter tags: use `MeterOptions.Tags` only when the Resource cannot express it (a host that does not own the Resource, or several instances in one process). ([#103](https://github.com/Aaronontheweb/dotnet-skills/pull/103))
+- **slopwatch** - Documented in-code suppression mechanisms: inline comments, block comments, the `[SlopwatchSuppress]` attribute, and XML comments in project files, plus the placement rules that silently break suppressions. ([#100](https://github.com/Aaronontheweb/dotnet-skills/pull/100))
+- **csharp-coding-standards, csharp-api-design, serialization, akka-hosting-actor-patterns** - Pointed to the new unions and closed hierarchies guidance. ([#105](https://github.com/Aaronontheweb/dotnet-skills/pull/105))
+
+### Agent Enhancements
+
+- **roslyn-incremental-generator-specialist** - Require `global::` qualification in generator emission rules. ([#101](https://github.com/Aaronontheweb/dotnet-skills/pull/101))
+
+### Documentation Improvements
+
+- **README: GitHub Copilot usage** - Added GitHub Copilot install and update commands. ([#86](https://github.com/Aaronontheweb/dotnet-skills/pull/86))
+
+### Internal
+
+- **Marketplace catalog version lockstep** - `bump-version.sh` now bumps the `.claude-plugin/marketplace.json` catalog version alongside the two plugin manifests, with a CI check so drift fails validation. ([#96](https://github.com/Aaronontheweb/dotnet-skills/pull/96))
+- **Marketplace description counts** - Derive the catalog description's skill/agent counts from the Claude manifest so the marketplace never advertises stale numbers. ([#97](https://github.com/Aaronontheweb/dotnet-skills/pull/97))
+
 ## v1.7.1 (2026-10-11)
 
 ### Improvements
