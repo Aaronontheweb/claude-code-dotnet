@@ -24,6 +24,7 @@
     "./skills/csharp-unsafe-code",
     "./skills/csharp-api-design",
     "./skills/csharp-type-design-performance",
+    "./skills/csharp-unions-closed-hierarchies",
     "./skills/r3-reactive-extensions",
     "./skills/sdk-container-publishing",
     "./skills/efcore-patterns",

@@ -277,6 +277,8 @@ public sealed record BankTransferPayment(decimal Amount, string AccountNumber) :
 // { "$type": "credit_card", "amount": 100, "last4": "1234" }
 ```
 
+On .NET 11+, a `closed` base can infer its derived types, and C# unions serialize without a discriminator. Both have failure modes that the compiler doesn't report. See [csharp-unions-closed-hierarchies](../csharp-unions-closed-hierarchies/serialization-and-evolution.md).
+
 ---
 
 ## Wire Compatibility Patterns
